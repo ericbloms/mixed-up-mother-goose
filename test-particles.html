@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Particle System Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #0a0a0a;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+        }
+        canvas {
+            border: 2px solid #790ECB;
+            display: block;
+            margin: 20px auto;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px;
+        }
+        button {
+            background: #790ECB;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #9a2eeb;
+        }
+        .info {
+            text-align: center;
+            color: #98FB98;
+        }
+    </style>
+</head>
+<body>
+    <h1 style="text-align: center; color: #790ECB;">Particle System Test</h1>
+    <div class="info">
+        <p>Particle Count: <span id="particleCount">0</span> / 500</p>
+    </div>
+    <canvas id="testCanvas" width="800" height="600"></canvas>
+    <div class="controls">
+        <button onclick="spawnTrailParticles()">Spawn Trail Particles</button>
+        <button onclick="spawnExplosion()">Spawn Explosion</button>
+        <button onclick="spawnSparkles()">Spawn Sparkles</button>
+        <button onclick="spawnConfetti()">Spawn Confetti</button>
+        <button onclick="clearParticles()">Clear All</button>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('testCanvas');
+        const ctx = canvas.getContext('2d');
+        const CANVAS_WIDTH = 800;
+        const CANVAS_HEIGHT = 600;
+        
+        // Particle System (copied from game.js)
+        const particles = [];
+        const MAX_PARTICLES = 500;
+        const camera = { x: 0, y: 0 };
+        
+        class Particle {
+            constructor(x, y, vx, vy, color, lifetime, type, size = 4, rotation = 0) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.color = color;
+                this.opacity = 1.0;
+                this.lifetime = lifetime;
+                this.age = 0;
+                this.type = type;
+                this.size = size;
+                this.rotation = rotation;
+            }
+            
+            update(deltaTime) {
+                this.age += deltaTime;
+                this.x += this.vx * (deltaTime / 16.67);
+                this.y += this.vy * (deltaTime / 16.67);
+                
+                if (this.type === 'trail' || this.type === 'explosion' || this.type === 'sparkle') {
+                    this.opacity = Math.max(0, 1 - (this.age / this.lifetime));
+                }
+                
+                if (this.type === 'sparkle') {
+                    this.opacity = 0.5 + 0.5 * Math.sin((this.age / this.lifetime) * Math.PI * 4);
+                }
+                
+                if (this.type === 'confetti') {
+                    this.vy += 0.15;
+                    this.rotation += 0.1;
+                    this.opacity = Math.max(0, 1 - (this.age / this.lifetime));
+                }
+            }
+            
+            render(ctx, camera) {
+                const screenX = this.x - camera.x;
+                const screenY = this.y - camera.y;
+                
+                if (screenX < -20 || screenX > CANVAS_WIDTH + 20 || 
+                    screenY < -20 || screenY > CANVAS_HEIGHT + 20) {
+                    return;
+                }
+                
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                
+                if (this.type === 'confetti') {
+                    ctx.translate(screenX, screenY);
+                    ctx.rotate(this.rotation);
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                } else {
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(screenX, screenY, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                ctx.restore();
+            }
+            
+            isDead() {
+                if (this.age >= this.lifetime) {
+                    return true;
+                }
+                
+                if (this.type === 'confetti' && this.y > 700) {
+                    return true;
+                }
+                
+                return false;
+            }
+        }
+        
+        function updateParticles(deltaTime) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update(deltaTime);
+                
+                if (particles[i].isDead()) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            while (particles.length > MAX_PARTICLES) {
+                particles.shift();
+            }
+        }
+        
+        function renderParticles() {
+            particles.forEach(particle => {
+                particle.render(ctx, camera);
+            });
+        }
+        
+        // Test functions
+        function spawnTrailParticles() {
+            for (let i = 0; i < 10; i++) {
+                particles.push(new Particle(
+                    400 + Math.random() * 100 - 50,
+                    300,
+                    (Math.random() - 0.5) * 2,
+                    (Math.random() - 0.5) * 2,
+                    '#790ECB',
+                    500,
+                    'trail',
+                    6
+                ));
+            }
+        }
+        
+        function spawnExplosion() {
+            for (let i = 0; i < 15; i++) {
+                const angle = (i / 15) * Math.PI * 2;
+                const speed = 3 + Math.random() * 2;
+                particles.push(new Particle(
+                    400,
+                    300,
+                    Math.cos(angle) * speed,
+                    Math.sin(angle) * speed,
+                    i % 2 === 0 ? '#FF6347' : '#FF8C00',
+                    800,
+                    'explosion',
+                    5
+                ));
+            }
+        }
+        
+        function spawnSparkles() {
+            for (let i = 0; i < 20; i++) {
+                particles.push(new Particle(
+                    400 + (Math.random() - 0.5) * 60,
+                    300 + (Math.random() - 0.5) * 60,
+                    (Math.random() - 0.5) * 1,
+                    (Math.random() - 0.5) * 1,
+                    i % 2 === 0 ? '#FFD700' : '#FFFFFF',
+                    1200,
+                    'sparkle',
+                    4
+                ));
+            }
+        }
+        
+        function spawnConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const colors = ['#790ECB', '#FF69B4', '#FFD700', '#4169E1', '#FF6347'];
+                particles.push(new Particle(
+                    Math.random() * CANVAS_WIDTH,
+                    -20,
+                    (Math.random() - 0.5) * 2,
+                    Math.random() * 2 + 1,
+                    colors[Math.floor(Math.random() * colors.length)],
+                    3000,
+                    'confetti',
+                    8,
+                    Math.random() * Math.PI * 2
+                ));
+            }
+        }
+        
+        function clearParticles() {
+            particles.length = 0;
+        }
+        
+        // Animation loop
+        let lastFrameTime = performance.now();
+        
+        function animate() {
+            const currentTime = performance.now();
+            const deltaTime = currentTime - lastFrameTime;
+            lastFrameTime = currentTime;
+            
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            
+            updateParticles(deltaTime);
+            renderParticles();
+            
+            document.getElementById('particleCount').textContent = particles.length;
+            
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+    </script>
+</body>
+</html>

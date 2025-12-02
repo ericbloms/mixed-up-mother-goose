@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mixed Up Mother Goose - Kiro Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            color: white;
+        }
+        
+        #gameContainer {
+            text-align: center;
+        }
+        
+        canvas {
+            border: 3px solid #790ECB;
+            background: #1a1a1a;
+            display: block;
+            margin: 0 auto;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        #inventory {
+            margin-top: 20px;
+            padding: 15px;
+            background: #2a2a2a;
+            border: 2px solid #790ECB;
+            border-radius: 8px;
+            min-height: 60px;
+        }
+        
+        #inventory h3 {
+            color: #790ECB;
+            margin-bottom: 10px;
+        }
+        
+        #inventoryItems {
+            color: #b8b8b8;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="inventory">
+            <h3>Inventory</h3>
+            <div id="inventoryItems">Empty</div>
+        </div>
+    </div>
+    <script src="game.js"></script>
+</body>
+</html>
